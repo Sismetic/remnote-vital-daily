@@ -1,4 +1,5 @@
-import { AppEvents, Queue, type ReactRNPlugin, useAPIEventListener, usePlugin } from '@remnote/plugin-sdk';
+import { AppEvents, type ReactRNPlugin, useAPIEventListener, usePlugin } from '@remnote/plugin-sdk';
+import { OrderedStudyQueue } from './ordered_study_queue';
 import React, { useEffect, useRef, useState } from 'react';
 import { DAILY_LIMIT, localDay } from '../daily_plan';
 import { buildDailyPlan, recordProgress, type DailyPlan, type DailyPriority } from '../vital_data';
@@ -93,7 +94,7 @@ export function DailyPracticeWidget({ priority, startStudying = true, launchInSt
         </section> : studying && plan.cardIds.length ? (
           // Auto height lets long native answers expand the virtual embed; the
           // SDK forwards wheel events to our scrollable parent inside the iframe.
-          <Queue cardIds={plan.cardIds} width="100%" height="auto" />
+          <OrderedStudyQueue cardIds={plan.cardIds} newCardIds={plan.newCardIds} />
         ) : <section style={styles.summary}>
           <h2>{plan.cardIds.length ? 'Tu plan de hoy' : progress >= DAILY_LIMIT ? 'Cupo de hoy completado' : `No hay tarjetas ${display.plural} pendientes ahora`}</h2>
           <p>{plan.cardIds.length ? `${plan.dueCount} repasos y ${plan.newCount} nuevas, repartidas entre ${plan.books.length} libros.` : 'La selección se actualizará al abrir la práctica. Los repasos siguen los intervalos de RemNote.'}</p>

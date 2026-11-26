@@ -1,12 +1,12 @@
 {
   "private": true,
   "name": "remnote-vital-daily",
-  "version": "1.2.7",
+  "version": "1.4.3",
   "license": "MIT",
   "scripts": {
     "check-types": "tsc",
     "build": "npm run check-types && node scripts/build.js",
-    "test": "node scripts/test-daily-plan.js",
+    "test": "node scripts/test-daily-plan.js && node scripts/test-vital-v2-plan.js && node scripts/test-personal-plan.js && node scripts/test-reservoir-plan.js && node scripts/test-study-order.js",
     "package": "npm run build && node scripts/package.js"
   },
   "dependencies": {

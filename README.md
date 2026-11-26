@@ -1,42 +1,34 @@
 # Priority Tags · Prácticas diarias
 
-Practica por separado hasta 35 tarjetas `vital` y hasta 35 tarjetas `important` cada día, mezcladas entre todos tus libros. El plugin selecciona las tarjetas originales de RemNote y abre su componente nativo de práctica. No copia preguntas ni respuestas; conserva el historial y la repetición espaciada de RemNote.
+El complemento ofrece cupos diarios independientes de hasta 35 tarjetas `vital`, 35 `important` y 35 de Podcasts. Practica los Rems originales con el componente nativo de RemNote; conserva su historial y repetición espaciada.
 
-## Uso
+## Práctica en la computadora
 
-La barra lateral muestra **Práctica Diaria de Vital** y **Práctica Diaria de Importante**. Los mismos nombres aparecen en la paleta de comandos. Cada práctica tiene su propia selección, progreso sincronizado y cupo diario de 35 tarjetas distintas. Completar una no reduce el cupo de la otra.
+La barra lateral y la paleta de comandos muestran **Práctica Diaria de Vital**, **Práctica diaria - Vital V2**, **Práctica Diaria de Importante** y **Práctica Diaria de Podcasts**. La última permite elegir un episodio y comparte un único cupo de 35 entre todos los episodios. Los repasos vencidos preceden a las tarjetas nuevas. Al cambiar de episodio se liberan las reservas pendientes, sin restablecer el cupo consumido.
 
-Ambas prácticas dan prioridad a los repasos vencidos y completan el espacio restante con tarjetas nuevas. Reparten la selección por turnos entre los documentos de origen, excluyen tarjetas deshabilitadas y no adelantan repasos futuros. Si una tarjeta vuelve a aparecer porque la olvidaste, no consume un segundo lugar.
+Podcasts se identifica por su carpeta homónima, los documentos de sus episodios y las tarjetas originales que tienen tanto el tag `podcast` como un enlace de fuente al documento del episodio. Incluye tarjetas VITAL, IMPORTANT y DETAIL. Las prácticas generales VITAL e IMPORTANTE excluyen esas tarjetas para que no aparezcan en dos cupos. Las tarjetas nuevas de cada episodio siguen el orden en que se crearon.
 
-La selección y los lugares consumidos se guardan en el almacenamiento sincronizado de RemNote. Después de sincronizar ambos dispositivos, puedes empezar en la computadora y continuar en el celular sin recibir un lote nuevo. Mostrar una respuesta no consume un lugar; solamente cuenta una repetición registrada por RemNote.
+VITAL V2 permite elegir todos los libros o uno solo. Presenta primero los repasos vencidos; las tarjetas nuevas siguen el orden de los Rems dentro de cada libro y se intercalan entre libros cuando se eligen todos. Detecta documentos raíz y agrupa las tarjetas VITAL sin libro reconocible en **Otros documentos VITAL**. Para libros dispersos, **Configurar libros dispersos** acepta `{"version":1,"books":[{"id":"libro","name":"Título","roots":["ID de documento"]}]}` y guarda el mapa mediante la sincronización de RemNote.
 
-Los libros nuevos y las tarjetas recién etiquetadas entran automáticamente. Si hay más de 35 repasos pendientes en una prioridad, el excedente conserva su fecha y continúa pendiente en RemNote. La pantalla general de Flashcards mantiene su propio contador y no representa los cupos de esta extensión.
+Las selecciones y los lugares consumidos se guardan en el almacenamiento sincronizado. Hasta cinco lugares por sesión se reservan para tarjetas nuevas cuando hay suficientes, incluso si sobran repasos vencidos. Los demás lugares priorizan esos repasos. Mostrar una respuesta no consume un lugar; cuenta una repetición registrada. Las tarjetas deshabilitadas y los repasos futuros no se adelantan. Una tarjeta olvidada que reaparece no consume otro lugar.
 
-## Etiquetado automático
+## Práctica en el móvil
 
-El plugin reconoce los prefijos `[VITAL]`, `[IMPORTANT]` y `[DETAIL]` al inicio de una tarjeta y aplica `vital`, `important` o `detail`. Conserva los demás tags. Los prefijos tienen precedencia sobre tags de prioridad contradictorios; las tarjetas sin esos prefijos no se modifican.
+La versión 1.4.3 mantiene tres documentos dentro de **Priority Review Queue**: **🔥 Práctica móvil · VITAL**, **⭐ Práctica móvil · IMPORTANTE** y **🧭 Práctica móvil · PODCASTS**. Cada uno contiene un portal a una reserva de hasta tres sesiones de 35 tarjetas originales. El documento de Podcasts incluye los tres niveles de prioridad de todos los episodios; VITAL e IMPORTANTE excluyen sus tarjetas.
 
-Revisa las tarjetas existentes al arrancar, responde a cambios del editor y comprueba las importaciones cada cinco minutos. El comando **Priority Tags: tag all existing cards** permanece disponible para diagnóstico.
+El complemento actualiza las reservas al abrir RemNote en la computadora. **Actualizar reservas móviles** fuerza una actualización después de añadir un episodio. En el teléfono, abre el documento correspondiente y pulsa **Flashcards**. Los portales sincronizados conservan las preguntas, respuestas, tags y estado de práctica de las tarjetas originales. El complemento no necesita ejecutarse en el teléfono.
 
-## Computadora y móvil
+La sincronización debe terminar antes de cambiar de dispositivo. Si se practica simultáneamente en ambos antes de sincronizar, el cupo compartido puede excederse. Ambos dispositivos deben usar la misma zona horaria.
 
-La versión 1.2.7 ofrece las dos prácticas en computadora y móvil. En Android y iOS, el menú `⋯` de cualquier documento muestra **🔥 Practicar VITAL (hasta 35) · v1.2.7** y **⭐ Practicar IMPORTANTE (hasta 35) · v1.2.7**. Esta ruta usa un toque explícito del usuario y no depende de que el host móvil informe correctamente su sistema operativo. Cada popup usa el ancho del teléfono, controles táctiles de al menos 44 px y una zona desplazable para preguntas y respuestas largas. En escritorio conserva un tamaño de 1000 × 720.
+## Etiquetas y distribución
 
-En móvil, el plugin sólo lee los tags existentes y abre las colas de práctica. No ejecuta el etiquetado automático, no crea tags y no modifica las tarjetas. En computadora conserva el etiquetado automático ya existente.
+El complemento reconoce los prefijos `[VITAL]`, `[IMPORTANT]` y `[DETAIL]` y aplica el tag de prioridad correspondiente. Conserva los demás tags. Revisa las tarjetas al arrancar, responde a cambios del editor y comprueba las importaciones cada cinco minutos.
 
-Para distribuir el plugin, se entrega el ZIP a RemNote como extensión no listada. La instalación por enlace oficial requiere su aprobación. El enlace previsto es https://www.remnote.com/plugins/proteus-priority-tags; no debe tratarse como una instalación disponible hasta que RemNote la apruebe. Una instalación de desarrollo desde `localhost` solo funciona en la computadora que sirve el código y no habilita el celular.
-
-Los dos dispositivos deben terminar de sincronizar antes de cambiar entre ellos. El almacenamiento de RemNote no ofrece un bloqueo atómico: practicar simultáneamente en dos dispositivos antes de sincronizar puede superar el cupo compartido. Ambos dispositivos deben usar la misma zona horaria para compartir el mismo día.
-
-RemNote no ejecuta plugins sin conexión. Sus tarjetas nativas sí pueden repasarse offline, pero esta extensión no puede preparar o abrir sus selecciones personalizadas sin Internet. No crea mazos alternativos ni documentos de estudio adicionales.
-
-## Privacidad y permisos
-
-El código no llama a servicios externos, modelos de IA ni APIs de pago. Lee las tarjetas y su historial dentro de RemNote, ajusta los tags de prioridad y guarda IDs de selección y progreso mediante la sincronización normal de la cuenta. No solicita permiso para borrar Rems. El repositorio público y el ZIP contienen solo código, documentación y pruebas con datos ficticios: ningún libro, tarjeta, respuesta ni exportación personal.
+El ZIP se entrega a RemNote como extensión no listada. La instalación por enlace oficial requiere la aprobación de RemNote; una instalación de desarrollo desde `localhost` funciona solo en la computadora que sirve el código. El código no llama a servicios externos ni modelos de IA. No solicita permiso para borrar Rems.
 
 ## Compilación
 
-Requiere Node.js 18 o superior y `zip`. Las versiones de SDK, React, TypeScript y esbuild están fijadas; `package-lock.json` fija las dependencias transitivas.
+Requiere Node.js 18 o superior y `zip`. Las dependencias están fijadas en `package-lock.json`.
 
 ```sh
 npm ci --ignore-scripts
@@ -45,15 +37,13 @@ npm test
 npm run package
 ```
 
-La compilación genera los bundles de `index`, `vital_daily_popup` e `important_daily_popup`, en formatos sandbox y nativo. Añade una huella del contenido a las URLs para evitar cargar una versión anterior desde la caché. El empaquetador usa una lista cerrada de once archivos y rechaza un manifest sin el repositorio de código público.
-
-Las pruebas cubren los cupos independientes de VITAL e IMPORTANT, mezcla de libros, cambio de día, reapertura, libros nuevos, tags retirados, tarjetas deshabilitadas, reintentos, migración del estado VITAL existente, continuidad entre dispositivos y errores de sincronización. No califican tarjetas reales ni cambian su historial.
+La compilación genera los componentes de las prácticas y el lanzador móvil para RemNote. Añade una huella del contenido a las URL para evitar una versión anterior de la caché. Las pruebas usan tarjetas ficticias y no modifican el historial real.
 
 ## Documentación de RemNote
 
 - [Almacenamiento sincronizado](https://plugins.remnote.com/advanced/storage)
 - [Extensiones no listadas](https://plugins.remnote.com/advanced/unlisted_plugins)
 - [Entrega y revisión de extensiones](https://plugins.remnote.com/advanced/submitting_plugins)
-- [Limitaciones offline](https://help.remnote.com/en/articles/6752029-offline-mode)
+- [Limitaciones sin conexión](https://help.remnote.com/en/articles/6752029-offline-mode)
 
 El proyecto conserva la licencia MIT de la plantilla original de RemNote.

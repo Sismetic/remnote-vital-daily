@@ -6,7 +6,9 @@ const crypto = require('crypto');
 const root = path.resolve(__dirname, '..');
 const files = ['index.html', 'index-sandbox.js', 'index.js',
   'vital_daily_popup-sandbox.js', 'vital_daily_popup.js',
+  'vital_v2_daily_popup-sandbox.js', 'vital_v2_daily_popup.js',
   'important_daily_popup-sandbox.js', 'important_daily_popup.js',
+  'personal_daily_popup-sandbox.js', 'personal_daily_popup.js',
   'mobile_launcher-sandbox.js', 'mobile_launcher.js',
   'manifest.json', 'App.css', 'snippet.css', 'README.md'];
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'dist/manifest.json'), 'utf8'));

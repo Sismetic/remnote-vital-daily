@@ -20,6 +20,9 @@ import {
   isFlashcardsHomeURL,
   popupDimensions,
 } from '../mobile_layout';
+import { openVitalV2Study } from './vital_v2_daily';
+import { openPersonalStudy } from './personal_daily';
+import { syncMobileReservoirs, type MobileReservoirResult } from '../mobile_reservoir';
 
 const INITIAL_BACKFILL_KEY = 'priority-tags.initial-backfill-v5';
 const EVENT_DEBOUNCE_MS = 700;
@@ -146,6 +149,16 @@ async function showTaggedTotals(plugin: ReactRNPlugin): Promise<void> {
     `Priority Tags totals — vital: ${totals.vital}; ` +
       `important: ${totals.important}; detail: ${totals.detail}.`,
   );
+}
+
+async function showMobileReservoirSummary(
+  plugin: ReactRNPlugin,
+  results: MobileReservoirResult[],
+): Promise<void> {
+  const summary = results.map((result) =>
+    `${result.title}: ${result.cardCount} tarjetas de ${result.books.length} fuentes`,
+  ).join(' · ');
+  await plugin.app.toast(`Reservas móviles actualizadas. ${summary}`);
 }
 
 async function reconcileRem(
@@ -326,7 +339,9 @@ async function onActivate(plugin: ReactRNPlugin) {
       plugin.app.unregisterWidget('vital_daily_entry', WidgetLocation.RightSidebar),
       plugin.app.unregisterWidget('vital_daily_entry', WidgetLocation.Popup),
       plugin.app.unregisterWidget('vital_daily_popup', WidgetLocation.Popup),
+      plugin.app.unregisterWidget('vital_v2_daily_popup', WidgetLocation.Popup),
       plugin.app.unregisterWidget('important_daily_popup', WidgetLocation.Popup),
+      plugin.app.unregisterWidget('personal_daily_popup', WidgetLocation.Popup),
       plugin.app.unregisterWidget('vital_daily_session', WidgetLocation.Pane),
       plugin.app.unregisterWidget('vital_daily_entry', WidgetLocation.Pane),
       plugin.app.unregisterWidget('vital_daily_floating', WidgetLocation.FloatingWidget),
@@ -348,10 +363,14 @@ async function onActivate(plugin: ReactRNPlugin) {
       window.screen.width, window.screen.height, navigator.userAgent, mobileRuntime,
     ),
   });
+  await plugin.app.registerWidget('vital_v2_daily_popup', WidgetLocation.Popup, {
+    dimensions: popupDimensions(window.screen.width, window.screen.height, navigator.userAgent, mobileRuntime),
+  });
   await plugin.app.registerWidget('important_daily_popup', WidgetLocation.Popup, {
-    dimensions: popupDimensions(
-      window.screen.width, window.screen.height, navigator.userAgent, mobileRuntime,
-    ),
+    dimensions: popupDimensions(window.screen.width, window.screen.height, navigator.userAgent, mobileRuntime),
+  });
+  await plugin.app.registerWidget('personal_daily_popup', WidgetLocation.Popup, {
+    dimensions: popupDimensions(window.screen.width, window.screen.height, navigator.userAgent, mobileRuntime),
   });
   if (mobileRuntime) {
     const dimensions = { width: '100%' as const, height: 'auto' as const };
@@ -387,13 +406,13 @@ async function onActivate(plugin: ReactRNPlugin) {
     // user-triggered launcher without creating or changing any Rem or card.
     await plugin.app.registerMenuItem({
       id: MOBILE_VITAL_DOCUMENT_MENU_ID,
-      name: '🔥 Practicar VITAL (hasta 35) · v1.2.7',
+      name: '🔥 Practicar VITAL (hasta 35)',
       location: PluginCommandMenuLocation.DocumentMenu,
       action: async () => { await openDailyStudy(plugin, 'vital'); },
     });
     await plugin.app.registerMenuItem({
       id: MOBILE_IMPORTANT_DOCUMENT_MENU_ID,
-      name: '⭐ Practicar IMPORTANTE (hasta 35) · v1.2.7',
+      name: '⭐ Practicar IMPORTANTE (hasta 35)',
       location: PluginCommandMenuLocation.DocumentMenu,
       action: async () => { await openDailyStudy(plugin, 'important'); },
     });
@@ -411,6 +430,15 @@ async function onActivate(plugin: ReactRNPlugin) {
   });
 
   await plugin.app.registerSidebarButton({
+    id: 'priority-tags.vital-daily-v2',
+    name: 'Práctica diaria - Vital V2',
+    description: 'Estudiar VITAL de todos los libros o elegir uno, con el mismo cupo diario.',
+    keywords: 'vital v2 libro libros todos práctica diaria',
+    icon: '🔥',
+    action: async () => { await openVitalV2Study(plugin); },
+  });
+
+  await plugin.app.registerSidebarButton({
     id: 'priority-tags.important-daily',
     name: 'Práctica Diaria de Importante',
     description: 'Abrir la sesión diaria de hasta 35 tarjetas importantes de todos tus libros.',
@@ -418,6 +446,17 @@ async function onActivate(plugin: ReactRNPlugin) {
     icon: '⭐',
     action: async () => {
       await openDailyStudy(plugin, 'important');
+    },
+  });
+
+  await plugin.app.registerSidebarButton({
+    id: 'priority-tags.personal-daily',
+    name: 'Práctica Diaria de Podcasts',
+    description: 'Elegir un podcast y estudiar dentro del cupo compartido de 35 tarjetas.',
+    keywords: 'podcasts historia tema estudiar tarjetas diario 35',
+    icon: '🧭',
+    action: async () => {
+      await openPersonalStudy(plugin);
     },
   });
 
@@ -430,6 +469,22 @@ async function onActivate(plugin: ReactRNPlugin) {
   });
 
   await plugin.app.registerCommand({
+    id: 'priority-tags.practice-vital-v2',
+    name: 'Práctica diaria - Vital V2',
+    description: 'Elegir todos los libros o un libro para la práctica VITAL.',
+    keywords: 'vital v2 libro libros todos diario practicar',
+    action: async () => { await openVitalV2Study(plugin); },
+  });
+
+  await plugin.app.registerCommand({
+    id: 'priority-tags.practice-personal',
+    name: 'Práctica Diaria de Podcasts',
+    description: 'Elegir un podcast y abrir su práctica diaria.',
+    keywords: 'podcasts historia tema diario practicar estudiar 35',
+    action: async () => { await openPersonalStudy(plugin); },
+  });
+
+  await plugin.app.registerCommand({
     id: 'priority-tags.practice-important',
     name: 'Práctica Diaria de Importante',
     description: 'Abrir la práctica diaria de tarjetas importantes.',
@@ -438,6 +493,25 @@ async function onActivate(plugin: ReactRNPlugin) {
   });
 
   if (!reconcilePriorityTags) return;
+
+  await plugin.app.registerSidebarButton({
+    id: 'priority-tags.sync-mobile-reservoirs-button',
+    name: 'Actualizar reservas móviles',
+    description: 'Reconstruir ahora VITAL, IMPORTANTE y PODCASTS para el móvil.',
+    keywords: 'actualizar reserva móvil vital importante podcasts 105',
+    icon: '🔄',
+    action: async () => {
+      await plugin.app.toast('Actualizando las tres reservas móviles…');
+      try {
+        const results = await syncMobileReservoirs(plugin, true);
+        await showMobileReservoirSummary(plugin, results);
+      } catch (error) {
+        console.error('[Priority Tags] Mobile reservoir update failed', error);
+        const message = error instanceof Error ? error.message : String(error);
+        await plugin.app.toast(`No pude actualizar las reservas móviles: ${message}`);
+      }
+    },
+  });
 
   await plugin.app.registerCommand({
     id: 'priority-tags.scan-all',
@@ -459,6 +533,24 @@ async function onActivate(plugin: ReactRNPlugin) {
     },
   });
 
+  await plugin.app.registerCommand({
+    id: 'priority-tags.sync-mobile-reservoirs',
+    name: 'Actualizar reservas móviles',
+    description: 'Reconstruir VITAL, IMPORTANTE y PODCASTS para tres sesiones móviles.',
+    keywords: 'actualizar reserva movil móvil vital importante podcasts 105',
+    action: async () => {
+      await plugin.app.toast('Actualizando las tres reservas móviles…');
+      try {
+        const results = await syncMobileReservoirs(plugin, true);
+        await showMobileReservoirSummary(plugin, results);
+      } catch (error) {
+        console.error('[Priority Tags] Mobile reservoir update failed', error);
+        const message = error instanceof Error ? error.message : String(error);
+        await plugin.app.toast(`No pude actualizar las reservas móviles: ${message}`);
+      }
+    },
+  });
+
   const changeHandler = (event: unknown) => scheduleEventReconcile(plugin, event);
   plugin.event.addListener(AppEvents.GlobalRemChanged, undefined, changeHandler);
   plugin.event.addListener(AppEvents.EditorTextEdited, undefined, changeHandler);
@@ -470,6 +562,7 @@ async function onActivate(plugin: ReactRNPlugin) {
     try {
       const result = await scanAllCards(plugin, false);
       if (result.errors === 0) await plugin.storage.setLocal(INITIAL_BACKFILL_KEY, true);
+      await syncMobileReservoirs(plugin, false);
     } catch (error) { console.error('[Priority Tags] Background reconciliation failed', error); }
   };
   void backgroundScan();

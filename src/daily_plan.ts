@@ -1,8 +1,12 @@
 /** Pure selection rules; no RemNote writes or scheduling changes. */
 export const DAILY_LIMIT = 35;
+/** Keep a small path for new material even when overdue reviews fill the day. */
+export const MIN_NEW_CARDS = 5;
 export interface PlanCard {
   id: string; bookId: string; bookName: string; createdAt: number;
   dueAt?: number; isNew: boolean; practicedToday: boolean;
+  sourceOrder?: number[];
+  orderRevision?: string;
 }
 export interface SavedDay {
   version: 1; day: string; selectedIds: string[]; practicedIds: string[];
@@ -72,19 +76,46 @@ export function selectDay(cards: PlanCard[], now: number, previous?: SavedDay) {
   const practiced = new Set(practicedIds);
   const retained = (saved?.selectedIds ?? []).filter((id) => {
     const card = byId.get(id);
-    return !practiced.has(id) && card && eligible(card, now);
+    // Recompute unintroduced cards from the published sequence, including new
+    // prerequisites. Preserve consumed places and every existing review.
+    return !practiced.has(id) && card && !(card.isNew && card.orderRevision) && eligible(card, now);
   });
   const places = Math.max(0, DAILY_LIMIT - practiced.size);
-  const selected = [...new Set(retained)].slice(0, places);
+  const allFresh = cards.filter((card) => card.isNew && !practiced.has(card.id));
+  const reservedNew = Math.min(MIN_NEW_CARDS, places, allFresh.length);
+  const retainedUnique = [...new Set(retained)];
+  const retainedDue = retainedUnique.filter((id) => !byId.get(id)!.isNew);
+  const retainedFresh = retainedUnique.filter((id) => byId.get(id)!.isNew);
+  const selected = [
+    ...retainedDue.slice(0, Math.max(0, places - Math.max(reservedNew, retainedFresh.length))),
+    ...retainedFresh.slice(0, places),
+  ].slice(0, places);
   const excluded = new Set([...selected, ...practicedIds]);
   const candidates = cards.filter((card) => !excluded.has(card.id) && eligible(card, now));
   const due = candidates.filter((card) => !card.isNew)
     .sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0) || a.id.localeCompare(b.id));
   const fresh = candidates.filter((card) => card.isNew)
-    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-  const reviews = balanced(due, places - selected.length, day);
-  const newCards = balanced(fresh, places - selected.length - reviews.length, day);
-  selected.push(...reviews.map((card) => card.id), ...newCards.map((card) => card.id));
+    .sort((a, b) => {
+      if (a.bookId !== b.bookId) return a.bookId.localeCompare(b.bookId);
+      if (a.bookId === b.bookId && a.sourceOrder && b.sourceOrder) {
+        for (let i = 0; i < Math.max(a.sourceOrder.length, b.sourceOrder.length); i++) {
+          const difference = (a.sourceOrder[i] ?? -1) - (b.sourceOrder[i] ?? -1);
+          if (difference) return difference;
+        }
+      }
+      return a.createdAt - b.createdAt || a.id.localeCompare(b.id);
+    });
+  const selectedFresh = selected.filter((id) => byId.get(id)?.isNew).length;
+  const reviews = balanced(due, Math.max(0, places - selected.length - Math.max(0, reservedNew - selectedFresh)), day);
+  selected.push(...reviews.map((card) => card.id));
+  const newCards = balanced(fresh, places - selected.length, day);
+  selected.push(...newCards.map((card) => card.id));
+  if (selected.length < places) {
+    const chosen = new Set(selected);
+    selected.push(...balanced(due.filter((card) => !chosen.has(card.id)), places - selected.length, day)
+      .map((card) => card.id));
+  }
+  selected.sort((a, b) => Number(byId.get(a)?.isNew) - Number(byId.get(b)?.isNew));
   // Due-again cards consume no extra place; the native queue manages retries.
   const retries = cards.filter((card) => practiced.has(card.id) && eligible(card, now));
   const state: SavedDay = { version: 1, day, selectedIds: selected, practicedIds };

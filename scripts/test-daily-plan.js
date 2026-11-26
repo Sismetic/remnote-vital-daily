@@ -31,9 +31,16 @@ test('no fresh batch after completing 35', () => {
   const done = all.map((c) => p.cardIds.includes(c.id) ? { ...c, practicedToday: true, isNew: false, dueAt: now + 86400000 } : c);
   assert.equal(selectDay(done, now, p.state).cardIds.length, 0);
 });
-test('due reviews precede new intake', () => {
+test('five new cards enter despite a full review backlog', () => {
   const due = Array.from({ length: 80 }, (_, i) => card(`r${i}`, `B${i % 4}`, { isNew: false, dueAt: now - i }));
-  assert.ok(selectDay([...all, ...due], now).cardIds.every((id) => id.startsWith('r')));
+  const plan = selectDay([...all, ...due], now);
+  assert.equal(plan.cardIds.filter((id) => id.startsWith('r')).length, DAILY_LIMIT - 5);
+  assert.equal(plan.cardIds.filter((id) => id.startsWith('c')).length, 5);
+  assert.ok(plan.cardIds.slice(0, DAILY_LIMIT - 5).every((id) => id.startsWith('r')));
+  const oldDay = { version: 1, day, practicedIds: [],
+    selectedIds: due.slice(0, DAILY_LIMIT).map((item) => item.id) };
+  const reopened = selectDay([...all, ...due], now, oldDay);
+  assert.equal(reopened.cardIds.filter((id) => id.startsWith('c')).length, 5);
 });
 test('future reviews are not pulled forward', () => {
   assert.equal(selectDay([card('future', 'A', { isNew: false, dueAt: now + 100000 })], now).cardIds.length, 0);
@@ -131,9 +138,9 @@ async function integration() {
   apiCards[0].repetitionHistory = [{ date: today - 100, score: 1, responseTime: 2000 }];
   apiCards[0].nextRepetitionTime = today + 86400000;
   const rems = new Map();
-  for (let i = 0; i < 3; i++) rems.set(`book${i}`, { _id: `book${i}`, text: [`Libro ${i}`], isDocument: async () => true });
-  const cardRems = apiCards.map((c, i) => ({ _id: c.remId, text: ['[VITAL] Prueba'], parent: `book${i % 3}`, isDocument: async () => false, getEnablePractice: async () => i !== 1, getCards: async () => [c] }));
-  const importantRems = importantCards.map((c, i) => ({ _id: c.remId, text: ['[IMPORTANT] Prueba'], parent: `book${i % 3}`, isDocument: async () => false, getEnablePractice: async () => true, getCards: async () => [c] }));
+  for (let i = 0; i < 3; i++) rems.set(`book${i}`, { _id: `book${i}`, text: [`Libro ${i}`], isDocument: async () => true, getChildrenRem: async () => [] });
+  const cardRems = apiCards.map((c, i) => ({ _id: c.remId, text: ['[VITAL] Prueba'], parent: `book${i % 3}`, isDocument: async () => false, getChildrenRem: async () => [], getEnablePractice: async () => i !== 1, getCards: async () => [c] }));
+  const importantRems = importantCards.map((c, i) => ({ _id: c.remId, text: ['[IMPORTANT] Prueba'], parent: `book${i % 3}`, isDocument: async () => false, getChildrenRem: async () => [], getEnablePractice: async () => true, getCards: async () => [c] }));
   cardRems.forEach((r) => rems.set(r._id, r));
   importantRems.forEach((r) => rems.set(r._id, r));
   const tag = { _id: 'tag', text: ['vital'], taggedRem: async () => cardRems };

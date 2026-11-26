@@ -1,4 +1,5 @@
 import type { Card, PluginRem as Rem, ReactRNPlugin } from '@remnote/plugin-sdk';
+import { studyOrderResolver } from '../shared/study_order';
 import { richTextToPlainText } from './priority_tags';
 import { localDay, mergeSavedDays, milliseconds, selectDay, type PlanCard, type SavedDay } from './daily_plan';
 export const DAY_STORAGE_KEY = 'priority-tags.vital-day-v1';
@@ -19,7 +20,7 @@ export function practicedOnDay(card: Card, day: string): boolean {
     return time !== undefined && localDay(time) === day;
   });
 }
-async function loadPriorityCards(plugin: ReactRNPlugin, priority: DailyPriority) {
+export async function loadPriorityCards(plugin: ReactRNPlugin, priority: DailyPriority) {
   const top = await plugin.rem.findByName([priority], null);
   const matches = await plugin.search.search([priority], undefined, { numResults: 100 });
   const tags = [...new Map((top ? [top, ...matches] : matches).map((rem) => [rem._id, rem])).values()]
@@ -78,8 +79,9 @@ export async function buildDailyPlan(plugin: ReactRNPlugin, priority: DailyPrior
   const now = Date.now(), day = localDay(now);
   const { cards, storageKey } = await loadPriorityCards(plugin, priority);
   const resolve = bookResolver(plugin);
+  const published = studyOrderResolver(plugin);
   const prepared: PlanCard[] = await mapConcurrent(cards, async (card) => ({
-    id: card._id, ...(await resolve(card.remId)),
+    id: card._id, ...(await published(card.remId) ?? await resolve(card.remId)),
     createdAt: milliseconds(card.createdAt) ?? 0, dueAt: milliseconds(card.nextRepetitionTime),
     isNew: !card.repetitionHistory?.length, practicedToday: practicedOnDay(card, day),
   }));
@@ -100,6 +102,7 @@ export async function buildDailyPlan(plugin: ReactRNPlugin, priority: DailyPrior
     count: planned.filter((card) => card.bookId === id).length,
   })).sort((a, b) => a.name.localeCompare(b.name));
   return { ...result, priority, storageKey, books, totalCards: cards.length,
+    newCardIds: result.cardIds.filter((id) => prepared.find((card) => card.id === id)?.isNew),
     newCount: planned.filter((card) => card.isNew).length,
     dueCount: planned.filter((card) => !card.isNew).length,
     trackedIds: [...new Set([...result.cardIds, ...result.state.practicedIds])],
